@@ -34,15 +34,7 @@
                 <tr>
                     <th><code>getCountryCodeSource()</code></th>
                     <td title="libphonenumber\CountryCodeSource constant" data-toggle="tooltip">
-                        {% if phoneNumberObj.getCountryCodeSource == 0 %}
-                            FROM_NUMBER_WITH_PLUS_SIGN
-                        {% elseif phoneNumberObj.getCountryCodeSource == 1 %}
-                            FROM_NUMBER_WITH_IDD
-                        {% elseif phoneNumberObj.getCountryCodeSource == 2 %}
-                            FROM_NUMBER_WITHOUT_PLUS_SIGN
-                        {% elseif phoneNumberObj.getCountryCodeSource == 3 %}
-                            FROM_DEFAULT_COUNTRY
-                        {% endif %}
+			{{ phonenumberObj.getCountryCodeSource().value }}
                     </td>
                 </tr>
                 <tr>
@@ -90,15 +82,7 @@
                         </a>
                     </th>
                     <td title="libphonenumber\ValidationResult constant">
-                        {% if isPossibleNumberWithReason == 0 %}
-                            IS_POSSIBLE
-                        {% elseif isPossibleNumberWithReason == 1 %}
-                            INVALID_COUNTRY_CODE
-                        {% elseif isPossibleNumberWithReason == 2 %}
-                            TOO_SHORT
-                        {% elseif isPossibleNumberWithReason == 3 %}
-                            TOO_LONG
-                        {% endif %}</td>
+			{{ isPossibleNumberWithReason.name }}
 
                 {% else %}
                     <tr>
@@ -147,37 +131,8 @@
                                 <code title="PhoneNumberUtil->getNumberType(PhoneNumber $number)" data-toggle="tooltip">getNumberType()</code>
                             </a>
                         </th>
-                        <td>{% if phoneNumberType == 0 %}
-                                FIXED_LINE
-                            {% elseif phoneNumberType == 1 %}
-                                MOBILE
-                            {% elseif phoneNumberType == 2 %}
-                                FIXED_LINE_OR_MOBILE
-                            {% elseif phoneNumberType == 3 %}
-                                TOLL_FREE
-                            {% elseif phoneNumberType == 4 %}
-                                PREMIUM_RATE
-                            {% elseif phoneNumberType == 5 %}
-                                SHARED_COST
-                            {% elseif phoneNumberType == 6 %}
-                                VOIP
-                            {% elseif phoneNumberType == 7 %}
-                                PERSONAL_NUMBER
-                            {% elseif phoneNumberType == 8 %}
-                                PAGER
-                            {% elseif phoneNumberType == 9 %}
-                                UAN
-                            {% elseif phoneNumberType == 10 %}
-                                UNKNOWN
-                            {% elseif phoneNumberType == 27 %}
-                                EMERGENCY
-                            {% elseif phoneNumberType == 28 %}
-                                VOICEMAIL
-                            {% elseif phoneNumberType == 29 %}
-                                SHORT_CODE
-                            {% elseif phoneNumberType == 30 %}
-                                STANDARD_RATE
-                            {% endif %}
+                        <td>
+				{{ phoneNumberType.name }}
                         </td>
                     </tr>
                 {% endif %}
@@ -213,7 +168,7 @@
                     <th title="libphonenumber\PhoneNumberFormat::E164" data-toggle="tooltip">E164</th>
                     <td>
                         {% if validNumber == true %}
-                            {{ phoneUtil.format(phoneNumberObj, 0) }}
+                            {{ phoneUtil.format(phoneNumberObj, constant('libphonenumber\\PhoneNumberFormat::E164')) }}
                         {% else %}
                             <em>Invalid Number</em>
                         {% endif %}
@@ -224,7 +179,7 @@
                     <th title="libphonenumber\PhoneNumberFormat::NATIONAL" data-toggle="tooltip">National</th>
                     <td>
                         {% if validNumber == true %}
-                            {{ phoneUtil.format(phoneNumberObj, 2) }}
+                            {{ phoneUtil.format(phoneNumberObj, constant('libphonenumber\\PhoneNumberFormat::NATIONAL')) }}
                         {% else %}
                             <em>Invalid Number</em>
                         {% endif %}
@@ -235,7 +190,7 @@
                     <th title="libphonenumber\PhoneNumberFormat::INTERNATIONAL" data-toggle="tooltip">International</th>
                     <td>
                         {% if validNumber == true %}
-                            {{ phoneUtil.format(phoneNumberObj, 1) }}
+                            {{ phoneUtil.format(phoneNumberObj, constant('libphonenumber\\PhoneNumberFormat::INTERNATIONAL')) }}
                         {% else %}
                             <em>Invalid Number</em>
                         {% endif %}
@@ -245,7 +200,7 @@
                     <th title="libphonenumber\PhoneNumberFormat::RFC3966" data-toggle="tooltip">RFC3966</th>
                     <td>
                         {% if validNumber == true %}
-                            {{ phoneUtil.format(phoneNumberObj, 3) }}
+                            {{ phoneUtil.format(phoneNumberObj, constant('libphonenumber\\PhoneNumberFormat::RFC3966')) }}
                         {% else %}
                             <em>Invalid Number</em>
                         {% endif %}
@@ -345,6 +300,8 @@
                     <td>{% include '_boolean.twig' with {'v': shortNumber.isValidShortNumber(phoneNumberObj)} %}</td>
                 </tr>
 
+
+                            {% if phoneNumberRegion %}
                 <tr>
                     <th>
                         <a href="https://giggsey.github.io/libphonenumber-for-php/docs/ShortNumberInfo.html#ispossibleshortnumberforregion"
@@ -354,6 +311,7 @@
                     </th>
                     <td>{% include '_boolean.twig' with {'v': shortNumber.isPossibleShortNumberForRegion(phoneNumberObj, phoneNumberRegion)} %}</td>
                 </tr>
+{% endif %}
 
                 <tr>
                     <th>
@@ -374,15 +332,13 @@
                         </a>
                     </th>
                     {% set getExpectedCost = shortNumber.getExpectedCost(phoneNumberObj) %}
-                    <td>{% if getExpectedCost == 3 %}TOLL_FREE
-                        {% elseif getExpectedCost == 4 %}PREMIUM_RATE
-                        {% elseif getExpectedCost == 30 %}STANDARD_RATE
-                        {% elseif getExpectedCost == 10 %}UNKNOWN_COST
-                        {% endif %}
+                    <td>
+			{{ getExpectedCost.name }}
                     </td>
                 </tr>
 
 
+		    {% if phoneNumberRegion %}
                 <tr>
                     <th>
                         <a href="https://giggsey.github.io/libphonenumber-for-php/docs/ShortNumberInfo.html#getexpectedcostforregion"
@@ -391,13 +347,11 @@
                         </a>
                     </th>
                     {% set getExpectedCostForRegion = shortNumber.getExpectedCostForRegion(phoneNumberObj, phoneNumberRegion) %}
-                    <td>{% if getExpectedCostForRegion == 3 %}TOLL_FREE
-                        {% elseif getExpectedCostForRegion == 4 %}PREMIUM_RATE
-                        {% elseif getExpectedCostForRegion == 30 %}STANDARD_RATE
-                        {% elseif getExpectedCostForRegion == 10 %}UNKNOWN_COST
-                        {% endif %}
+                    <td>
+			{{ getExpectedCostForRegion.name }}
                     </td>
                 </tr>
+{% endif %}
 
                 <tr>
                     <th>

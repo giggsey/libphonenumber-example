@@ -11,8 +11,9 @@
   "require": {
     "php": ">=7.4",
     "ext-json": "*",
-    "giggsey/libphonenumber-for-php": "^8.0",
+    "giggsey/libphonenumber-for-php": "^9.0",
     "twig/twig": "^3.0",
-    "umpirsky/country-list": "^2.0"
+    "umpirsky/country-list": "^2.0",
+    "sentry/sentry": "^4.25"
   }
 }

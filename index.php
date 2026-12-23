@@ -2,6 +2,11 @@
 
 require __DIR__ . '/vendor/autoload.php';
 
+\Sentry\init([
+	'dsn' => 'https://23f837887a729c9e5d714ad888527a01@o4510398908268544.ingest.de.sentry.io/4510398912266320',
+	'traces_sample_rate' => 0.1,
+]);
+
 /* Load Twig */
 $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(__DIR__ . '/templates/'));
 
