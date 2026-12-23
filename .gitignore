@@ -1,1 +1,5 @@
-vendor/
+/.phpunit.cache
+/vendor
+
+# Settings for one copy of the demo: see .env.example
+/.env

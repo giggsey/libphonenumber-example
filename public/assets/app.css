@@ -1,0 +1,1187 @@
+/*
+ * libphonenumber-for-php demo
+ *
+ * Laid out like a page from a telephone directory or a component datasheet: black type on white,
+ * hairline rules, values in a monospaced face, and one yellow for everything that wants attention.
+ * Written by hand, with no framework and no build step.
+ */
+
+/* ------------------------------------------------------------------ Typefaces */
+
+/*
+ * IBM Plex, served from this site rather than a font service. The sans is one variable file that
+ * runs from condensed (85%) to normal width and from thin to bold. The second file of each face
+ * holds the letters of central and eastern European languages, and is only fetched by a page
+ * that has some. Licence: SIL Open Font License, see the fonts directory.
+ */
+
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 100 700;
+    font-stretch: 75% 100%;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-latin.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "IBM Plex Sans";
+    font-style: normal;
+    font-weight: 100 700;
+    font-stretch: 75% 100%;
+    font-display: swap;
+    src: url("fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-latin-ext-400.woff2") format("woff2");
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+        U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: "IBM Plex Mono";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/ibm-plex-mono-latin-600.woff2") format("woff2");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+        U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ------------------------------------------------------------------ Tokens */
+
+:root {
+    --paper: #fff;
+    --ink: #121212;
+    --ink-soft: #565a61;
+    --ink-faint: #74787f;
+    --rule: #d8dadd;
+    --wash: #f4f4f1;
+    --yellow: #ffd60a;
+    --on-yellow: #121212;
+    --good: #1a7f37;
+    --warn: #b06d00;
+    --bad: #cf222e;
+
+    --font-sans: "IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+
+    /* Headings and labels use the condensed end of the sans */
+    --condensed: 85%;
+
+    --measure: 78rem;
+    --gutter: clamp(1rem, 4vw, 2.5rem);
+    --rail: 13rem;
+
+    color-scheme: light dark;
+}
+
+/*
+ * Dark, for a system that is set to dark, unless light was chosen with the switch at the top of
+ * the page (data-theme, which theme.js puts on the root element), and wherever dark was chosen.
+ * The two lists are the same, and have to be kept the same.
+ */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --paper: #131313;
+        --ink: #f1f1ee;
+        --ink-soft: #b1b4b9;
+        --ink-faint: #7b8087;
+        --rule: #303236;
+        --wash: #1d1e20;
+        --good: #4ac26b;
+        --warn: #e3b341;
+        --bad: #ff7b72;
+    }
+}
+
+:root[data-theme="dark"] {
+    --paper: #131313;
+    --ink: #f1f1ee;
+    --ink-soft: #b1b4b9;
+    --ink-faint: #7b8087;
+    --rule: #303236;
+    --wash: #1d1e20;
+    --good: #4ac26b;
+    --warn: #e3b341;
+    --bad: #ff7b72;
+
+    color-scheme: dark;
+}
+
+/* For what the browser draws itself: scrollbars, and the lists that open from a select */
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ Base */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: 1rem;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+}
+
+a:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+    text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--yellow);
+}
+
+p {
+    margin: 0 0 1rem;
+}
+
+code,
+pre,
+kbd {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+}
+
+h1,
+h2 {
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    line-height: 1.08;
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(2rem, 1.35rem + 2.8vw, 3.25rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-bottom: 1rem;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th,
+td {
+    text-align: left;
+    vertical-align: baseline;
+    font-weight: inherit;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: absolute;
+    left: var(--gutter);
+    top: -4rem;
+    z-index: 10;
+    padding: 0.5rem 0.9rem;
+    background: var(--yellow);
+    color: var(--on-yellow);
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: 0.5rem;
+}
+
+/* Small capitals used for field labels, column headings and the like */
+label,
+thead th,
+.facts dt,
+.examples h2,
+.copy,
+details > summary {
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ Frame */
+
+.masthead-inner,
+.page,
+.colophon-inner {
+    max-width: var(--measure);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+
+.masthead {
+    border-bottom: 3px solid var(--ink);
+}
+
+.masthead-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 2.25rem;
+    padding-block: 0.85rem;
+}
+
+.wordmark {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+
+/* The plus that starts every international number */
+.wordmark::before {
+    content: "+";
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-right: 0.6rem;
+    background: var(--yellow);
+    color: var(--on-yellow);
+    font-family: var(--font-mono);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.wordmark:hover {
+    background: none;
+    color: inherit;
+}
+
+.wordmark-suffix {
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.tools ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tools a {
+    display: block;
+    padding-block: 0.2rem;
+    border-bottom: 3px solid transparent;
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tools a:hover {
+    background: none;
+    color: inherit;
+    border-bottom-color: var(--ink);
+}
+
+.tools a[aria-current] {
+    border-bottom-color: var(--yellow);
+}
+
+.release {
+    margin-left: auto;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--rule);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+/* The switch between the system's colour scheme, light and dark. app.js brings it to life. */
+.theme {
+    display: flex;
+    border: 1px solid var(--rule);
+}
+
+.theme[hidden] {
+    display: none;
+}
+
+.theme button {
+    padding: 0.1rem 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: inherit;
+}
+
+.theme button + button {
+    border-left: 1px solid var(--rule);
+}
+
+.theme button:hover {
+    color: var(--ink);
+}
+
+.theme button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.page {
+    padding-block: clamp(1.75rem, 4vw, 3rem) 4rem;
+}
+
+/* Once there is a result to show, the heading and form step back and the result leads */
+.has-result h1 {
+    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+    margin-bottom: 0;
+}
+
+.has-result .lookup {
+    margin-top: 1.1rem;
+}
+
+.lead {
+    max-width: 44rem;
+    font-size: 1.1875rem;
+    line-height: 1.45;
+}
+
+.colophon {
+    border-top: 1px solid var(--rule);
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+
+.colophon-inner {
+    padding-block: 1.75rem 3rem;
+}
+
+.colophon p {
+    max-width: 50rem;
+    margin-bottom: 0.6rem;
+}
+
+.colophon-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 1.1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* ------------------------------------------------------------------ Forms */
+
+.lookup {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) auto;
+    gap: 1rem 1.25rem;
+    align-items: end;
+    margin-block: 1.75rem 0;
+}
+
+.lookup-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.lookup-region {
+    grid-template-columns: minmax(0, 32rem) auto;
+    justify-content: start;
+}
+
+.lookup-text {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) auto;
+}
+
+.lookup-text .field-main,
+.options {
+    grid-column: 1 / -1;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.35rem;
+}
+
+input[type="text"],
+select,
+textarea {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.65rem 0.8rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 1.0625rem;
+    line-height: 1.4;
+}
+
+input[type="text"]::placeholder,
+textarea::placeholder {
+    color: var(--ink-faint);
+    opacity: 1;
+}
+
+select {
+    appearance: none;
+    padding-right: 2.4rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23121212' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 0.75rem;
+    font-family: var(--font-sans);
+    text-overflow: ellipsis;
+}
+
+@media (prefers-color-scheme: dark) {
+    select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f1f1ee' stroke-width='1.6'/%3E%3C/svg%3E");
+    }
+}
+
+textarea {
+    min-height: 8rem;
+    resize: vertical;
+    font-size: 1rem;
+}
+
+button {
+    margin: 0;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+button[type="submit"] {
+    padding: 0.65rem 1.5rem;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+button[type="submit"]:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+.hint {
+    max-width: 30rem;
+    margin: 0.4rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.hint-error {
+    color: var(--bad);
+    font-weight: 600;
+}
+
+details > summary {
+    display: inline-block;
+    padding-block: 0.2rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    list-style: none;
+}
+
+details > summary::-webkit-details-marker {
+    display: none;
+}
+
+details > summary::before {
+    content: "+";
+    display: inline-block;
+    width: 1.1em;
+    font-family: var(--font-mono);
+    font-weight: 600;
+}
+
+details[open] > summary::before {
+    content: "\2212";
+}
+
+details > summary:hover {
+    color: var(--ink);
+}
+
+.options-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem 1.25rem;
+    max-width: 44rem;
+    padding-top: 0.75rem;
+}
+
+/* ------------------------------------------------------------------ Directory of examples */
+
+.examples {
+    margin-top: 3rem;
+}
+
+.examples h2 {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ink);
+}
+
+.directory {
+    columns: 2 26rem;
+    column-gap: 3rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.directory-single {
+    columns: auto;
+    max-width: 52rem;
+}
+
+.directory li {
+    break-inside: avoid;
+}
+
+.directory a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.45rem 0.3rem;
+    margin-inline: -0.3rem;
+    text-decoration: none;
+}
+
+.entry-leader {
+    flex: 1 1 2rem;
+    min-width: 1.5rem;
+    border-bottom: 2px dotted var(--ink-faint);
+    transform: translateY(-0.28em);
+}
+
+.directory a:hover .entry-leader {
+    border-bottom-color: var(--on-yellow);
+}
+
+.entry-number {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: right;
+}
+
+.entry-versus {
+    font-family: var(--font-sans);
+    font-weight: 400;
+}
+
+.region-code {
+    display: inline-block;
+    min-width: 1.9rem;
+    padding: 0 0.3rem;
+    border: 1px solid currentColor;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+    vertical-align: 0.08em;
+    opacity: 0.75;
+}
+
+/* ------------------------------------------------------------------ Summary of a result */
+
+.summary {
+    margin-top: 2.5rem;
+    padding-top: 1.75rem;
+    border-top: 3px solid var(--ink);
+}
+
+.summary-number,
+.summary-pair {
+    margin: 0 0 0.9rem;
+    font-family: var(--font-mono);
+    font-size: clamp(1.6rem, 0.9rem + 3.6vw, 3.5rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+}
+
+/* A name in place of a number */
+.summary-name {
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.summary-pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2em 0.6em;
+    font-size: clamp(1.4rem, 0.9rem + 2.2vw, 2.4rem);
+}
+
+.summary-pair-versus {
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.6em;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+.verdict {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.9rem;
+    margin: 0;
+    font-size: 1.1875rem;
+}
+
+.verdict-label {
+    font-family: var(--font-sans);
+    font-stretch: var(--condensed);
+    font-weight: 700;
+}
+
+.verdict-label::before {
+    content: "";
+    display: inline-block;
+    width: 0.72em;
+    height: 0.72em;
+    margin-right: 0.5em;
+    background: var(--bad);
+}
+
+.verdict-valid .verdict-label::before,
+.verdict-short .verdict-label::before {
+    background: var(--good);
+}
+
+.verdict-possible .verdict-label::before {
+    background: var(--warn);
+}
+
+.verdict-type {
+    color: var(--ink-soft);
+}
+
+.summary-explanation {
+    max-width: 44rem;
+    margin: 0.5rem 0 0;
+    color: var(--ink-soft);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+    gap: 0 2rem;
+    margin: 1.75rem 0 0;
+}
+
+.facts > div {
+    padding: 0.65rem 0 0.9rem;
+    border-top: 1px solid var(--rule);
+}
+
+.facts dt {
+    color: var(--ink-soft);
+}
+
+.facts dd {
+    margin: 0.15rem 0 0;
+    font-size: 1.0625rem;
+}
+
+.fact-extra {
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+
+.time-zone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+}
+
+.time-zone .fact-extra {
+    white-space: nowrap;
+}
+
+.e164 {
+    font-family: var(--font-mono);
+}
+
+.copy {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--ink);
+    background: none;
+    color: var(--ink);
+    font-size: 0.6875rem;
+    vertical-align: 0.1em;
+}
+
+.copy:hover {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+.found-text {
+    max-width: 58rem;
+    margin: 1.25rem 0 0;
+    font-size: 1.25rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+mark {
+    padding: 0.1em 0.2em;
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+mark a {
+    text-decoration: none;
+}
+
+/* ------------------------------------------------------------------ Report: calls and what they returned */
+
+.summary + .report {
+    margin-top: 3rem;
+}
+
+.report {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    gap: 0.75rem 2rem;
+    padding-block: 1.4rem 2.4rem;
+    border-top: 1px solid var(--ink);
+}
+
+.report-header h2 {
+    font-size: 1.375rem;
+    font-weight: 700;
+}
+
+.report-class {
+    margin: 0.3rem 0 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+}
+
+.report-note {
+    margin: 0.75rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.code {
+    margin: 0 0 1rem;
+    padding: 0.8rem 1rem;
+    border-left: 3px solid var(--yellow);
+    background: var(--wash);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+/* For code with a long piece of text in it, which reads better wrapped than scrolled */
+.code-wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.code code {
+    font-size: inherit;
+}
+
+/* Code is told apart by weight and tone, not by colour, the way the calls in the tables are:
+   what is called stands out, what is passed in comes next, and the rest steps back. */
+.code {
+    color: var(--ink-soft);
+}
+
+.tok-call {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.tok-str,
+.tok-num,
+.tok-const {
+    color: var(--ink);
+}
+
+.tok-comment {
+    color: var(--ink-faint);
+}
+
+thead th {
+    padding: 0 1.5rem 0.45rem 0;
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+thead th code {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+tbody th,
+tbody td {
+    padding: 0.5rem 1.5rem 0.5rem 0;
+    border-top: 1px solid var(--rule);
+}
+
+tbody th:last-child,
+tbody td:last-child,
+thead th:last-child {
+    padding-right: 0;
+}
+
+.calls tbody th {
+    width: 58%;
+}
+
+.meanings tbody th {
+    width: 32%;
+}
+
+.calls code {
+    font-size: 0.84375rem;
+    overflow-wrap: anywhere;
+}
+
+.call-object,
+.call-arguments {
+    color: var(--ink-soft);
+}
+
+/* A call too long for its line breaks between its parts, not inside "->" or a method name */
+.call-object,
+.call-method {
+    white-space: nowrap;
+}
+
+.call-method {
+    font-weight: 600;
+}
+
+a.call-method {
+    text-decoration-style: dotted;
+}
+
+a.call-method:hover {
+    text-decoration-style: solid;
+}
+
+.val {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+}
+
+/* Quotes are drawn here, not typed, so that copying a value copies only the value */
+.val-str::before,
+.val-str::after {
+    content: "'";
+    color: var(--ink-faint);
+}
+
+.val-str {
+    white-space: pre-wrap;
+}
+
+.val-true,
+.val-int,
+.val-enum {
+    font-weight: 600;
+}
+
+.val-null,
+.val-false,
+.val-type,
+.val-punct {
+    color: var(--ink-soft);
+    font-weight: 400;
+}
+
+.note {
+    margin-left: 0.5rem;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+
+.is-returned th,
+.is-returned td {
+    background: var(--yellow);
+    color: var(--on-yellow);
+}
+
+.is-returned th {
+    box-shadow: -0.6rem 0 0 var(--yellow);
+}
+
+.is-returned td {
+    box-shadow: 0.6rem 0 0 var(--yellow);
+}
+
+.is-returned .val-type {
+    color: inherit;
+}
+
+.dialling tbody th {
+    width: 40%;
+}
+
+.dialling td,
+.matches td {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+}
+
+/* The column heading already says what type these are */
+.matches .val-type {
+    display: none;
+}
+
+.matches td {
+    white-space: nowrap;
+}
+
+.matches td:last-child {
+    font-family: var(--font-sans);
+}
+
+.more {
+    margin-top: 1rem;
+}
+
+.filter {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 24rem;
+    margin-bottom: 1.25rem;
+}
+
+.filter input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+tr[hidden] {
+    display: none;
+}
+
+.more[open] > summary {
+    margin-bottom: 1rem;
+}
+
+.cross-check {
+    margin: 0;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--ink);
+    color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------------ Plain messages */
+
+.plain-list {
+    margin: 0 0 1rem;
+    padding-left: 1.2rem;
+}
+
+.plain-list li {
+    margin-bottom: 0.3rem;
+}
+
+/* ------------------------------------------------------------------ Narrow screens */
+
+@media (max-width: 60rem) {
+    .report {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .report-note {
+        max-width: 40rem;
+    }
+}
+
+@media (max-width: 46rem) {
+    .lookup,
+    .lookup-pair,
+    .lookup-region,
+    .lookup-text {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    button[type="submit"] {
+        width: 100%;
+    }
+
+    .release {
+        margin-left: 0;
+    }
+
+    .directory a {
+        flex-wrap: wrap;
+        gap: 0 0.6rem;
+    }
+
+    .entry-leader {
+        display: none;
+    }
+
+    .entry-name {
+        flex-basis: 100%;
+    }
+
+    .entry-number {
+        text-align: left;
+    }
+
+    /* Tables turn into stacked rows: the call, then what it returned underneath */
+    thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    tbody tr {
+        display: block;
+        padding-block: 0.55rem;
+        border-top: 1px solid var(--rule);
+    }
+
+    tbody th,
+    tbody td,
+    .calls tbody th,
+    .dialling tbody th {
+        display: block;
+        width: auto;
+        padding: 0.1rem 0;
+        border: 0;
+    }
+
+    .matches td {
+        white-space: normal;
+    }
+
+    td[data-label]::before {
+        content: attr(data-label);
+        display: inline-block;
+        min-width: 5.5rem;
+        color: var(--ink-soft);
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+    }
+
+    .is-returned th,
+    .is-returned td {
+        box-shadow: -0.6rem 0 0 var(--yellow), 0.6rem 0 0 var(--yellow);
+    }
+}
+
+@media print {
+    .theme,
+    .masthead,
+    .lookup,
+    .copy,
+    .cross-check,
+    .colophon-links {
+        display: none;
+    }
+
+    .more > summary {
+        display: none;
+    }
+}

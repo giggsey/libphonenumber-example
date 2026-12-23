@@ -1,0 +1,41 @@
+# Keeps the dependencies up to date, the library the demo exists to show off above all.
+#
+# Dependabot opens the pull requests. CI (.github/workflows/ci.yml) tests them and merges the
+# ones that pass, and Laravel Cloud deploys whatever lands on master.
+
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      # Every day, weekends included: "daily" would skip those
+      interval: cron
+      cronjob: '15 5 * * *'
+    # Dependencies of dependencies as well, or composer.lock slowly goes stale
+    allow:
+      - dependency-type: all
+    # Leave composer.json alone for as long as its constraints allow the new version
+    versioning-strategy: increase-if-necessary
+    open-pull-requests-limit: 10
+    # New releases of other people's packages wait a week, in case one turns out to be bad.
+    # The library's own are wanted straight away.
+    cooldown:
+      default-days: 7
+      exclude:
+        - giggsey/*
+    # A new major version needs a person to look at it. None is offered, because a pull request
+    # that waits for 90 days makes Dependabot pause everything else it does here as well. The
+    # watchdog (.github/workflows/watchdog.yml) says when the library has a new one.
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+    # One pull request for the library and one for everything else
+    groups:
+      library:
+        patterns:
+          - giggsey/*
+      dependencies:
+        patterns:
+          - '*'

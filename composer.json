@@ -1,18 +1,84 @@
 {
+  "$schema": "https://getcomposer.org/schema.json",
+  "name": "giggsey/libphonenumber-example",
   "description": "An example site using libphonenumber-for-php",
   "license": "MIT",
+  "type": "project",
   "authors": [
     {
       "name": "Joshua Gigg",
       "email": "giggsey@gmail.com",
-      "homepage": "http://giggsey.com/"
+      "homepage": "https://giggsey.com/"
     }
   ],
   "require": {
-    "php": ">=7.4",
-    "ext-json": "*",
-    "giggsey/libphonenumber-for-php": "^8.0",
-    "twig/twig": "^3.0",
-    "umpirsky/country-list": "^2.0"
-  }
+    "php": "^8.3",
+    "giggsey/libphonenumber-for-php": "^9.0",
+    "giggsey/locale": "^2.10",
+    "laravel/framework": "^13.17",
+    "sentry/sentry-laravel": "^4.25"
+  },
+  "require-dev": {
+    "larastan/larastan": "^3.0",
+    "laravel/pint": "^1.27",
+    "nunomaduro/collision": "^8.6",
+    "phpunit/phpunit": "^12.5.12"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    },
+    "files": [
+      "app/View/functions.php"
+    ]
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "serve": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php artisan serve"
+    ],
+    "test": [
+      "@php artisan config:clear --ansi @no_additional_args",
+      "@php artisan test"
+    ],
+    "analyse": "@php vendor/bin/phpstan analyse --memory-limit=1G",
+    "style": "@php vendor/bin/pint --test",
+    "check": [
+      "@style",
+      "@analyse",
+      "@test",
+      "@php artisan demo:check"
+    ],
+    "post-autoload-dump": [
+      "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+      "@php artisan package:discover --ansi"
+    ],
+    "pre-package-uninstall": [
+      "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+    ]
+  },
+  "scripts-descriptions": {
+    "serve": "Run the demo at http://localhost:8000",
+    "check": "Code style, static analysis, the tests and a check of every page"
+  },
+  "extra": {
+    "laravel": {
+      "dont-discover": []
+    }
+  },
+  "config": {
+    "optimize-autoloader": true,
+    "platform": {
+      "php": "8.3.0"
+    },
+    "preferred-install": "dist",
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
 }

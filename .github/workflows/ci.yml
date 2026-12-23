@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+# Read-only, except for the one job at the end that merges
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: Tests on PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every version that the demo's dependencies all support
+        php: ['8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - run: composer install --no-interaction --no-progress
+
+      - run: php artisan test
+
+  analysis:
+    name: Style and static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - run: composer validate --strict
+
+      - run: composer install --no-interaction --no-progress
+
+      - run: vendor/bin/pint --test
+
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - run: shellcheck .github/scripts/*.sh
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      # What Laravel Cloud does with a commit before it serves it: the dependencies without the
+      # development ones, Laravel's caches, and then every page asked for once
+      - run: composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
+      - run: php artisan optimize
+
+      - run: php artisan demo:check
+
+  # A pull request from Dependabot goes in by itself once everything above has passed, and
+  # Laravel Cloud deploys what lands on master. One that somebody has pushed to since is left
+  # to them.
+  #
+  # This is the only job with a token that can write, and it runs nobody else's code.
+  merge:
+    name: Merge the update
+    needs:
+      - tests
+      - analysis
+      - build
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # Only the commit that was tested: if the pull request has moved on, its own run decides
+      - run: gh pr merge --merge --match-head-commit "$TESTED" "$PULL_REQUEST"
+        env:
+          PULL_REQUEST: ${{ github.event.pull_request.html_url }}
+          TESTED: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}

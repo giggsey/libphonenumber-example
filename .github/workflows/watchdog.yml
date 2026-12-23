@@ -1,0 +1,59 @@
+name: Watchdog
+
+# The demo is meant to keep itself up to date. This looks once a day whether it still does, and
+# opens an issue when it has fallen behind or stopped answering: see .github/scripts/watchdog.sh for
+# what counts.
+#
+# To have the live site looked at as well as this repository, put its address in a repository
+# variable called SITE_URL (Settings > Secrets and variables > Actions > Variables).
+
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  TITLE: The demo needs looking at
+
+jobs:
+  watchdog:
+    name: Is the demo up to date and working?
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # All of the history, because the script asks git when composer.lock last changed
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: check
+        run: .github/scripts/watchdog.sh "$SITE_URL" | tee report.md
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Open an issue, unless one is open already
+        if: failure() && steps.check.outcome == 'failure'
+        run: |
+          open=$(gh issue list --state open --limit 200 --json number,title --jq "map(select(.title == \"$TITLE\")) | length")
+
+          if [[ $open == 0 ]]; then
+            echo "Found by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> report.md
+            gh issue create --title "$TITLE" --body-file report.md
+          fi
+
+      - name: Close the issue once all is well again
+        run: |
+          gh issue list --state open --limit 200 --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" \
+            | while read -r number; do
+              gh issue close "$number" --comment "$(< report.md)"
+            done
