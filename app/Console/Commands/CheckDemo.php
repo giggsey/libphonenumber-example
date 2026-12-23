@@ -40,7 +40,7 @@ final class CheckDemo extends Command
         $this->page($router, 'find form', '/find', 200, ['name="text"']);
         $this->page($router, 'compare form', '/compare', 200, ['name="first"', 'name="second"']);
         $this->page($router, 'as-you-type form', '/as-you-type', 200, ['name="phonenumber"']);
-        $this->page($router, 'every region', '/region', 200, ['United Kingdom', 'href="/region?country=GB&amp;v=' . $version . '"']);
+        $this->page($router, 'every region', '/region', 200, ['United Kingdom', 'href="/region?country=GB"']);
 
         // What to look for is worked out with the library rather than written down here, so that
         // no change to the phone number metadata can make a working copy look broken
@@ -89,14 +89,14 @@ final class CheckDemo extends Command
             'id="keys"',
         ]);
 
-        $this->page($router, 'look up a region', '/region?' . http_build_query(['country' => 'GB', 'v' => $version]), 200, [
+        $this->page($router, 'look up a region', '/region?country=GB', 200, [
             $international,
             'id="examples"',
             'id="short-numbers"',
         ]);
 
         // The pages for when something is wrong, which have to work when little else does
-        foreach (['errors.404' => 'Page not found', 'errors.500' => 'Something went wrong'] as $view => $heading) {
+        foreach (['errors.404' => 'Page not found', 'errors.429' => 'Too many requests', 'errors.500' => 'Something went wrong'] as $view => $heading) {
             $this->report('error page ' . substr($view, -3), $this->problemWithView($view, $heading));
         }
 

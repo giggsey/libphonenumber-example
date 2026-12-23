@@ -36,7 +36,6 @@
         <div class="field field-submit">
             <button type="submit">Look up</button>
         </div>
-        <input type="hidden" name="v" value="{{ $libraryVersion }}">
     </form>
 
 @if ($result === null)
@@ -45,7 +44,7 @@
         <ul class="directory">
 @foreach ($regions->all() as $code => $name)
             <li>
-                <a href="{{ result_url('region', ['country' => $code]) }}" rel="nofollow">
+                <a href="{{ route('region', ['country' => $code], false) }}">
                     <span class="entry-name">{{ $name }}</span>
                     <span class="entry-leader" aria-hidden="true"></span>
                     <span class="entry-number">+{{ $callingCodes[$code] }} <span class="region-code">{{ $code }}</span></span>
@@ -68,7 +67,7 @@
                 <dt>Shares it with</dt>
                 <dd>
 @foreach ($result->sharedWith as $code => $name)
-                    <a href="{{ result_url('region', ['country' => $code]) }}">{{ $name }}</a>@if (!$loop->last), @endif
+                    <a href="{{ route('region', ['country' => $code], false) }}">{{ $name }}</a>@if (!$loop->last), @endif
 
 @endforeach
                 </dd>

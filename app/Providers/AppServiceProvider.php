@@ -25,6 +25,7 @@ final class AppServiceProvider extends ServiceProvider
                 'page' => $given['page'] ?? Route::currentRouteName() ?? '',
                 'subject' => $given['subject'] ?? '',
                 'indexable' => $given['indexable'] ?? false,
+                'canonical' => $given['canonical'] ?? null,
                 'releaseUrl' => Library::releaseUrl(),
                 'phpVersion' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
                 'stylesheet' => self::asset('app.css'),

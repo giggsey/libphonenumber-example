@@ -25,6 +25,7 @@
         <env name="APP_DEBUG" value="false"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="CACHE_STORE" value="array"/>
+        <env name="CACHE_LIMITER" value="array"/>
         <env name="LOG_CHANNEL" value="null"/>
         <env name="SENTRY_LARAVEL_DSN" value=""/>
     </php>

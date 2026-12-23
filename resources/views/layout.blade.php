@@ -5,6 +5,7 @@
     $page         The name of the page's route, or of an error: parse, find, compare, not-found...
     $subject      Shown first in the page title, e.g. the number that was parsed
     $indexable    Whether search engines should index the page
+    $canonical    The one address the page should be known by, or null
     $stylesheet, $script, $themeScript, $icon, $libraryVersion, $releaseUrl, $phpVersion
 --}}
 @php
@@ -23,6 +24,7 @@
         'region' => 'Regions',
         'not-found' => 'Page not found',
         'failure' => 'Something went wrong',
+        'too-many' => 'Too many requests',
     ];
 
     $title = implode(' · ', array_filter([$subject, $titles[$page] ?? '', 'libphonenumber-for-php demo']));
@@ -37,6 +39,9 @@
 <meta name="generator" content="libphonenumber-for-php {{ $libraryVersion }}">
 @if (!$indexable)
 <meta name="robots" content="noindex, nofollow">
+@endif
+@if ($canonical !== null)
+<link rel="canonical" href="{{ $canonical }}">
 @endif
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="{{ $icon }}" type="image/svg+xml">

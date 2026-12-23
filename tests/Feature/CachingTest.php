@@ -54,6 +54,31 @@ final class CachingTest extends TestCase
         }
     }
 
+    public function testARegionIsKeptLikeAFormAndNeedsNoRelease(): void
+    {
+        $response = $this->get('/region?country=GB');
+
+        $response->assertOk();
+        self::assertSame(['max-age=300', 'public', 's-maxage=600'], self::directives($response));
+    }
+
+    public function testAVisitorWhoAsksTooOftenIsToldToWait(): void
+    {
+        foreach (range(1, 60) as $ignored) {
+            $this->get('/compare')->assertOk();
+        }
+
+        $response = $this->get('/compare');
+
+        $response->assertStatus(429);
+        $response->assertSee('<h1>Too many requests</h1>', false);
+        $response->assertHeader('Retry-After');
+        self::assertNotContains('public', self::directives($response));
+
+        // Somebody else is not held up by it
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get('/compare')->assertOk();
+    }
+
     public function testAHalfFilledFormIsNotForSearchEngines(): void
     {
         $response = $this->get('/?phonenumber=&country=GB');
@@ -74,7 +99,6 @@ final class CachingTest extends TestCase
         yield 'a text' => ['/find?text=call%200117%20496%200123&country=GB'];
         yield 'two numbers' => ['/compare?first=%2B441174960123&second=0117%20496%200123'];
         yield 'keys' => ['/as-you-type?phonenumber=01174960123&country=GB'];
-        yield 'a region' => ['/region?country=GB'];
     }
 
     #[DataProvider('lookups')]

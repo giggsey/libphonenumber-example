@@ -28,7 +28,14 @@ final class RegionController extends Controller
 
         $result = RegionDemo::create()->run($region);
 
-        return $this->elsewhere($request)
-            ?? $this->result($request, 'region', ['region' => $region, 'regions' => $regions, 'result' => $result, 'subject' => $result->name]);
+        // Unlike a lookup of something somebody typed, a region is a page worth finding: it has
+        // one lasting address, which search engines may list, and is kept like the forms are.
+        return $this->form($request, 'region', [
+            'region' => $region,
+            'regions' => $regions,
+            'result' => $result,
+            'subject' => $result->name,
+            'canonical' => route('region', ['country' => $region]),
+        ], indexable: true);
     }
 }

@@ -27,11 +27,12 @@ abstract class Controller
      * It shows the release of the library, so a cache keeps it only for a few minutes.
      *
      * @param array<string, mixed> $data
+     * @param bool|null $indexable Whether search engines should list it. Left out, only the plain
+     *                             address of the page is: not every half-filled form.
      */
-    protected function form(Request $request, string $view, array $data): Response
+    protected function form(Request $request, string $view, array $data, ?bool $indexable = null): Response
     {
-        // Search engines only need the plain address of each page, not every half-filled form
-        $indexable = $request->query->count() === 0;
+        $indexable ??= $request->query->count() === 0;
 
         $response = response()->view($view, $data + ['indexable' => $indexable]);
 

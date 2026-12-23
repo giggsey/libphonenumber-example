@@ -151,7 +151,7 @@ final class TemplatesTest extends TestCase
     {
         self::assertSame(
             [
-                'compare.blade.php', 'errors/404.blade.php', 'errors/500.blade.php', 'find.blade.php',
+                'compare.blade.php', 'errors/404.blade.php', 'errors/429.blade.php', 'errors/500.blade.php', 'find.blade.php',
                 'layout.blade.php', 'parse.blade.php', 'partials/calls.blade.php', 'partials/code.blade.php',
                 'partials/dialling.blade.php', 'partials/value.blade.php', 'region.blade.php', 'type.blade.php',
             ],
