@@ -40,7 +40,7 @@ final class CheckDemo extends Command
         $this->page($router, 'find form', '/find', 200, ['name="text"']);
         $this->page($router, 'compare form', '/compare', 200, ['name="first"', 'name="second"']);
         $this->page($router, 'as-you-type form', '/as-you-type', 200, ['name="phonenumber"']);
-        $this->page($router, 'every region', '/region', 200, ['United Kingdom', 'href="/region?country=GB"']);
+        $this->page($router, 'every region', '/region', 200, ['United Kingdom', 'href="/region/GB"']);
 
         // What to look for is worked out with the library rather than written down here, so that
         // no change to the phone number metadata can make a working copy look broken
@@ -89,7 +89,7 @@ final class CheckDemo extends Command
             'id="keys"',
         ]);
 
-        $this->page($router, 'look up a region', '/region?country=GB', 200, [
+        $this->page($router, 'look up a region', '/region/GB', 200, [
             $international,
             'id="examples"',
             'id="short-numbers"',

@@ -56,7 +56,7 @@ final class CachingTest extends TestCase
 
     public function testARegionIsKeptLikeAFormAndNeedsNoRelease(): void
     {
-        $response = $this->get('/region?country=GB');
+        $response = $this->get('/region/GB');
 
         $response->assertOk();
         self::assertSame(['max-age=300', 'public', 's-maxage=600'], self::directives($response));

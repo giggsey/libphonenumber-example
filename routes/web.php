@@ -23,4 +23,5 @@ Route::middleware('throttle:pages')->group(static function (): void {
     Route::get('/compare', CompareController::class)->name('compare');
     Route::get('/as-you-type', TypeController::class)->name('type');
     Route::get('/region', RegionController::class)->name('region');
+    Route::get('/region/{country}', RegionController::class)->name('region.show');
 });

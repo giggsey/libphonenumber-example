@@ -137,7 +137,7 @@
                 <dd>None <span class="fact-extra">+{{ $summary->countryCode }} is not tied to a country</span></dd>
 @else
 @if ($summary->regionCode !== null && $regions->isSupported($summary->regionCode))
-                <dd><a href="{{ route('region', ['country' => $summary->regionCode], false) }}">{{ $summary->regionName }}</a> <span class="fact-extra">+{{ $summary->countryCode }}</span></dd>
+                <dd><a href="{{ route('region.show', ['country' => $summary->regionCode], false) }}">{{ $summary->regionName }}</a> <span class="fact-extra">+{{ $summary->countryCode }}</span></dd>
 @else
                 <dd>{{ $summary->regionName }} <span class="fact-extra">+{{ $summary->countryCode }}</span></dd>
 @endif

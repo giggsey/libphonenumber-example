@@ -162,25 +162,29 @@ final class PagesTest extends TestCase
         $response->assertOk();
         $response->assertSee('<h1>Look up a region</h1>', false);
         $response->assertSee('<form class="lookup lookup-region" method="get" action="/region">', false);
-        $response->assertSee('<a href="/region?country=GB">', false);
+        $response->assertSee('<a href="/region/GB">', false);
         self::assertGreaterThan(240, substr_count((string) $response->getContent(), '<span class="entry-name">'));
     }
 
     public function testARegionIsShownWithItsNumbers(): void
     {
-        $response = $this->get('/region?country=gb');
+        // The form sends ?country=, and so did older links: both lead to the region's own address
+        $this->get('/region?country=gb&v=1.0.0')->assertStatus(301)->assertHeader('Location', 'http://localhost/region/GB');
+        $this->get('/region/gb')->assertStatus(301)->assertHeader('Location', 'http://localhost/region/GB');
+
+        $response = $this->get('/region/GB');
 
         $response->assertOk();
         $response->assertSee('<title>United Kingdom · Regions · libphonenumber-for-php demo</title>', false);
         $response->assertSee('<p class="summary-number summary-name">United Kingdom</p>', false);
         $response->assertSee('<option value="GB" selected>', false);
-        $response->assertSee('<a href="/region?country=JE">Jersey</a>', false);
+        $response->assertSee('<a href="/region/JE">Jersey</a>', false);
 
         // A page worth finding: search engines may list it, under one address
         $response->assertHeaderMissing('X-Robots-Tag');
         $response->assertDontSee('name="robots"', false);
-        $response->assertSee('<link rel="canonical" href="http://localhost/region?country=GB">', false);
-        $this->get('/region?country=GB&v=1.0.0&x=1')->assertOk()->assertSee('<link rel="canonical" href="http://localhost/region?country=GB">', false);
+        $response->assertSee('<link rel="canonical" href="http://localhost/region/GB">', false);
+        $response->assertSee('<li><a href="/region" aria-current="page">Regions</a></li>', false);
 
         foreach (['region', 'examples', 'short-numbers'] as $id) {
             $response->assertSee('<section class="report" id="' . $id . '">', false);
@@ -202,16 +206,19 @@ final class PagesTest extends TestCase
             $response->assertOk();
             $response->assertSee('Every region');
             $response->assertDontSee('summary-name', false);
+
+            // And has no page of its own
+            $this->withExceptionHandling()->get('/region/' . rawurlencode($unknown))->assertNotFound();
         }
     }
 
     public function testAParsedNumbersCountryLeadsToItsRegion(): void
     {
         $this->lookup('/', ['phonenumber' => '+441174960123'])
-            ->assertSee('<dd><a href="/region?country=GB">United Kingdom</a> <span class="fact-extra">+44</span></dd>', false);
+            ->assertSee('<dd><a href="/region/GB">United Kingdom</a> <span class="fact-extra">+44</span></dd>', false);
 
         // A number that belongs to no country has nowhere to lead
-        $this->lookup('/', ['phonenumber' => '+800 1234 5678'])->assertDontSee('href="/region?country=', false);
+        $this->lookup('/', ['phonenumber' => '+800 1234 5678'])->assertDontSee('href="/region/', false);
     }
 
     public function testAParsedNumberIsReportedInFull(): void
