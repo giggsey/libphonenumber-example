@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Library;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View as ViewContract;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -14,6 +17,12 @@ final class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // A person gets nowhere near this limit. A script that asks for one page after another
+        // does, and is told to wait. Pages that a cache in front answers for are never counted:
+        // they do not get here. It is set here and not beside the routes, which are not read
+        // again once they have been cached.
+        RateLimiter::for('pages', static fn(Request $request): Limit => Limit::perMinute(60)->by((string) $request->ip()));
+
         // Every page says which release of the library it runs, and every form passes it on
         View::share('libraryVersion', Library::version());
 
