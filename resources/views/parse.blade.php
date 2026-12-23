@@ -55,7 +55,7 @@
         </div>
         <div class="field field-region">
             <label for="country">Default region</label>
-            <select id="country" name="country">
+            <select id="country" name="country" data-suggest-region>
                 <option value="">None, it starts with a country code</option>
 @foreach ($regions->all() as $code => $name)
                 <option value="{{ $code }}" @selected($code === $input->defaultRegion)>{{ $name }} ({{ $code }}) +{{ $callingCodes[$code] }}</option>

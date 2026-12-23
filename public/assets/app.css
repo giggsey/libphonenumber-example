@@ -919,6 +919,13 @@ thead th:last-child {
     width: 58%;
 }
 
+/* Where there is room, a call stays on one line and its column grows to fit */
+@media (min-width: 75rem) {
+    .calls tbody th {
+        white-space: nowrap;
+    }
+}
+
 .meanings tbody th {
     width: 32%;
 }
