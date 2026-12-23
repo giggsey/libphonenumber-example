@@ -79,6 +79,20 @@ final class CachingTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get('/compare')->assertOk();
     }
 
+    public function testTheCountryAVisitorSeemsToBeInIsToldToThemAlone(): void
+    {
+        $response = $this->get('/where', ['CF-IPCountry' => 'gb']);
+
+        $response->assertOk()->assertExactJson(['region' => 'GB']);
+        self::assertContains('no-store', self::directives($response));
+        self::assertNotContains('public', self::directives($response));
+
+        // Without Cloudflare in front, or where it cannot tell, there is nothing to suggest
+        foreach ([[], ['CF-IPCountry' => 'XX'], ['CF-IPCountry' => 'T1'], ['CF-IPCountry' => '<b>'], ['CF-IPCountry' => 'AQ']] as $headers) {
+            $this->get('/where', $headers)->assertOk()->assertExactJson(['region' => null]);
+        }
+    }
+
     public function testAHalfFilledFormIsNotForSearchEngines(): void
     {
         $response = $this->get('/?phonenumber=&country=GB');
@@ -232,6 +246,7 @@ final class CachingTest extends TestCase
         yield 'not found' => ['GET', '/nowhere'];
         yield 'not allowed' => ['POST', '/'];
         yield 'the health check' => ['GET', '/up'];
+        yield 'where the visitor is' => ['GET', '/where'];
     }
 
     #[DataProvider('everyKindOfResponse')]

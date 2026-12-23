@@ -5,6 +5,7 @@
     'use strict';
 
     offerColourSchemes();
+    suggestRegion();
     tidyFormAddresses();
     enableCopyButtons();
     showLocalTimes();
@@ -67,6 +68,73 @@
         });
 
         show();
+    }
+
+    /*
+     * The default region of an empty form: the one this visitor chose last time, or failing that
+     * the country they seem to be in, which the server is asked for once. It is a suggestion in
+     * a field they can change, and a region that came with the address is never touched.
+     */
+    function suggestRegion() {
+        var select = document.querySelector('select[data-suggest-region]');
+        if (!select) {
+            return;
+        }
+
+        function remembered() {
+            try {
+                return window.localStorage.getItem('region');
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function remember(region) {
+            try {
+                window.localStorage.setItem('region', region);
+            } catch (error) {
+                // Nowhere to keep it: it is asked for again next time
+            }
+        }
+
+        function suggest(region) {
+            var known = Array.prototype.some.call(select.options, function (option) {
+                return option.value === region;
+            });
+
+            if (known && select.value === '') {
+                select.value = region;
+            }
+        }
+
+        // What they pick is what they get from then on, "none" included
+        select.form.addEventListener('submit', function () {
+            remember(select.value === '' ? 'none' : select.value);
+        });
+
+        if (window.location.search !== '' || select.value !== '') {
+            return;
+        }
+
+        var region = remembered();
+        if (region !== null) {
+            suggest(region);
+            return;
+        }
+
+        window.fetch('/where', { headers: { Accept: 'application/json' } })
+            .then(function (response) {
+                return response.ok ? response.json() : { region: null };
+            })
+            .then(function (answer) {
+                var guess = typeof answer.region === 'string' ? answer.region : 'none';
+
+                remember(guess);
+                suggest(guess);
+            })
+            .catch(function () {
+                // No answer, no suggestion
+            });
     }
 
     /*

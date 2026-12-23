@@ -49,6 +49,16 @@ final class PagesTest extends TestCase
         self::assertMatchesRegularExpression('~<option value="GB" ?>United Kingdom \(GB\) \+44</option>~', (string) $response->getContent());
     }
 
+    public function testTheFormsWithADefaultRegionLetTheScriptSuggestOne(): void
+    {
+        // The pages are the same for everybody, so the suggestion is made in the browser
+        foreach (['/', '/find', '/as-you-type'] as $path) {
+            $this->get($path)->assertSee('<select id="country" name="country" data-suggest-region>', false);
+        }
+
+        $this->get('/region')->assertDontSee('data-suggest-region', false);
+    }
+
     public function testEveryFormPassesOnTheReleaseOfTheLibrary(): void
     {
         // So that what it sends goes straight to the address of a result: see CachingTest
